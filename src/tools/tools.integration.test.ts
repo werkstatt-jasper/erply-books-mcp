@@ -33,6 +33,22 @@ describe.skipIf(!hasToken)("read tools live MVP", () => {
     expect(org).toHaveProperty("name");
   });
 
+  it("attribute list and asset-tracker reads succeed or return a structured API error", async () => {
+    const statuses = [400, 403, 404, 405, 409, 500];
+    await expectOkOrApiError(
+      () => tools.erply_list_attributes.handler({ start: 0, limit: 5 }),
+      statuses,
+    );
+    await expectOkOrApiError(
+      () => tools.erply_list_attributes_v2.handler({ start: 0, limit: 5 }),
+      statuses,
+    );
+    await expectOkOrApiError(
+      () => tools.erply_get_attribute_asset_tracker_info.handler({}),
+      statuses,
+    );
+  });
+
   it("organisation and settings read tools succeed or return a structured API error", async () => {
     const statuses = [400, 403, 404, 405, 409, 500];
     await expectOkOrApiError(() => tools.erply_list_organisations.handler({}), statuses);
