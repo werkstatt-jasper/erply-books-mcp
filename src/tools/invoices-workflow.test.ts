@@ -373,6 +373,70 @@ describe("createInvoiceWorkflowTools", () => {
     });
   });
 
+  describe("erply_update_partner_invoice query params", () => {
+    it("forwards addZeroSumOppositeWaybill and inventoryTransferFromLocation as query params", async () => {
+      vi.mocked(client.put).mockResolvedValue({ id: 902 });
+      await tools.erply_update_partner_invoice.handler({
+        documentId: 902,
+        typeCode: "DOCUMENT_SALES_CONTRACT",
+        addZeroSumOppositeWaybill: true,
+        inventoryTransferFromLocation: 15,
+      });
+      expect(client.put).toHaveBeenCalledWith(
+        "/invoices/partner/902",
+        expect.not.objectContaining({
+          addZeroSumOppositeWaybill: expect.anything(),
+          inventoryTransferFromLocation: expect.anything(),
+        }),
+        {
+          registrationCode: undefined,
+          searchByCustomerCode: undefined,
+          addZeroSumOppositeWaybill: true,
+          inventoryTransferFromLocation: 15,
+        },
+      );
+    });
+
+    it("omits addZeroSumOppositeWaybill and inventoryTransferFromLocation when unset", async () => {
+      vi.mocked(client.put).mockResolvedValue({ id: 902 });
+      await tools.erply_update_partner_invoice.handler({ documentId: 902 });
+      expect(client.put).toHaveBeenCalledWith(
+        "/invoices/partner/902",
+        expect.objectContaining({ id: 902 }),
+        {
+          registrationCode: undefined,
+          searchByCustomerCode: undefined,
+          addZeroSumOppositeWaybill: undefined,
+          inventoryTransferFromLocation: undefined,
+        },
+      );
+    });
+  });
+
+  describe("erply_remove_invoice_lock", () => {
+    it("requires a valid positive integer documentId", async () => {
+      await expect(tools.erply_remove_invoice_lock.handler({})).rejects.toThrow(/documentId/);
+      await expect(tools.erply_remove_invoice_lock.handler({ documentId: 0 })).rejects.toThrow(
+        /documentId/,
+      );
+      expect(client.post).not.toHaveBeenCalled();
+    });
+
+    it("POSTs /invoices/remove_lock/{documentId} and returns result", async () => {
+      vi.mocked(client.post).mockResolvedValue({ ok: true });
+      const result = await tools.erply_remove_invoice_lock.handler({ documentId: 55 });
+      expect(client.post).toHaveBeenCalledWith("/invoices/remove_lock/55");
+      expect(JSON.parse(result.content[0].text)).toEqual({ ok: true });
+    });
+
+    it("returns { ok: true } when API returns empty/204 body", async () => {
+      vi.mocked(client.post).mockResolvedValue(undefined);
+      const result = await tools.erply_remove_invoice_lock.handler({ documentId: 56 });
+      expect(client.post).toHaveBeenCalledWith("/invoices/remove_lock/56");
+      expect(JSON.parse(result.content[0].text)).toEqual({ ok: true });
+    });
+  });
+
   describe("erply_delete_invoice_row", () => {
     it("requires documentId and articleRowId", async () => {
       await expect(tools.erply_delete_invoice_row.handler({})).rejects.toThrow(

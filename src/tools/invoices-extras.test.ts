@@ -258,7 +258,34 @@ describe("erply_create_partner_invoice", () => {
         customerId: 10,
         partnerDocumentId: "P-2",
       }),
-      { registrationCode: undefined },
+      {
+        registrationCode: undefined,
+        addZeroSumOppositeWaybill: undefined,
+        inventoryTransferFromLocation: undefined,
+      },
+    );
+  });
+
+  it("forwards addZeroSumOppositeWaybill and inventoryTransferFromLocation as query params", async () => {
+    vi.mocked(client.post).mockResolvedValue(extrasFixture.partner_create_response);
+    await tools.erply_create_partner_invoice.handler({
+      typeCode: "DOCUMENT_PURCHASE_ORDER",
+      date: "2025-06-02",
+      customerId: 10,
+      addZeroSumOppositeWaybill: true,
+      inventoryTransferFromLocation: 99,
+    });
+    expect(client.post).toHaveBeenCalledWith(
+      "/invoices/partner",
+      expect.not.objectContaining({
+        addZeroSumOppositeWaybill: expect.anything(),
+        inventoryTransferFromLocation: expect.anything(),
+      }),
+      {
+        registrationCode: undefined,
+        addZeroSumOppositeWaybill: true,
+        inventoryTransferFromLocation: 99,
+      },
     );
   });
 });
