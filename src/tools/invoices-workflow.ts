@@ -10,6 +10,7 @@ import type {
 } from "../types/invoices-workflow.js";
 import {
   optionalBoolean,
+  optionalInt,
   optionalPositiveInt,
   optionalString,
   optionalYmd,
@@ -160,12 +161,18 @@ const updatePartnerInvoiceSchema = z
     rows: optionalObjectArray,
     registrationCode: optionalString,
     searchByCustomerCode: optionalBoolean,
+    addZeroSumOppositeWaybill: optionalBoolean,
+    inventoryTransferFromLocation: optionalInt,
   })
   .passthrough();
 
 const deleteInvoiceRowSchema = z.object({
   documentId: positiveInt,
   articleRowId: positiveInt,
+});
+
+const removeInvoiceLockSchema = z.object({
+  documentId: positiveInt,
 });
 
 export function createInvoiceWorkflowTools(client: ErplyBooksClient) {
@@ -512,7 +519,7 @@ export function createInvoiceWorkflowTools(client: ErplyBooksClient) {
 
     erply_update_partner_invoice: {
       description:
-        "Update a partner invoice (PUT /invoices/partner/{documentId}). Requires documentId. Optional typeCode, date, customerId, rows, registrationCode, searchByCustomerCode. Extra APIPartnerInvoiceInfo fields may be passed through.",
+        "Update a partner invoice (PUT /invoices/partner/{documentId}). Requires documentId. Optional typeCode, date, customerId, rows, registrationCode, searchByCustomerCode, addZeroSumOppositeWaybill, inventoryTransferFromLocation. Extra APIPartnerInvoiceInfo fields may be passed through.",
       inputSchema: {
         type: "object" as const,
         properties: {
@@ -526,16 +533,36 @@ export function createInvoiceWorkflowTools(client: ErplyBooksClient) {
           rows: { type: "array", items: { type: "object", additionalProperties: true } },
           registrationCode: { type: "string" },
           searchByCustomerCode: { type: "boolean" },
+          addZeroSumOppositeWaybill: {
+            type: "boolean",
+            description: "Optional query param to create a zero-sum opposite waybill",
+          },
+          inventoryTransferFromLocation: {
+            type: "number",
+            description: "Optional query param (int64) for source inventory transfer location id",
+          },
         },
         required: ["documentId"],
       },
       handler: async (params: unknown) => {
         const args = parseToolArgs(updatePartnerInvoiceSchema, params);
-        const { documentId, registrationCode, searchByCustomerCode, ...body } = args;
+        const {
+          documentId,
+          registrationCode,
+          searchByCustomerCode,
+          addZeroSumOppositeWaybill,
+          inventoryTransferFromLocation,
+          ...body
+        } = args;
         const updated = await client.put<PartnerInvoiceWorkflow>(
           `/invoices/partner/${documentId}`,
           { ...body, id: documentId },
-          { registrationCode, searchByCustomerCode },
+          {
+            registrationCode,
+            searchByCustomerCode,
+            addZeroSumOppositeWaybill,
+            inventoryTransferFromLocation,
+          },
         );
         return mutationToolResult(updated);
       },
@@ -557,6 +584,23 @@ export function createInvoiceWorkflowTools(client: ErplyBooksClient) {
         const result = await client.delete(
           `/invoices/${args.documentId}/rows/${args.articleRowId}`,
         );
+        return mutationToolResult(result);
+      },
+    },
+
+    erply_remove_invoice_lock: {
+      description:
+        "Remove the lock on a document (POST /invoices/remove_lock/{documentId}). Requires documentId.",
+      inputSchema: {
+        type: "object" as const,
+        properties: {
+          documentId: { type: "number", description: "Document id (required)" },
+        },
+        required: ["documentId"],
+      },
+      handler: async (params: unknown) => {
+        const args = parseToolArgs(removeInvoiceLockSchema, params);
+        const result = await client.post(`/invoices/remove_lock/${args.documentId}`);
         return mutationToolResult(result);
       },
     },

@@ -276,7 +276,7 @@ describe("report generator tools", () => {
     expect(textOf(result)).toEqual({ encoding: "utf8", text: "<report/>" });
   });
 
-  it("erply_get_custom_report_file requires type and uses getArrayBuffer", async () => {
+  it("erply_get_custom_report_file requires type, omits unset customValues, and uses getArrayBuffer", async () => {
     await expect(tools.erply_get_custom_report_file.handler({})).rejects.toThrow(/type/);
     vi.mocked(client.getArrayBuffer).mockResolvedValue(ab("col\n1"));
     const result = await tools.erply_get_custom_report_file.handler({
@@ -285,8 +285,45 @@ describe("report generator tools", () => {
     });
     expect(client.getArrayBuffer).toHaveBeenCalledWith("/report_generator/file/csv", {
       fileName: "out.csv",
+      customValues: undefined,
     });
     expect(textOf(result)).toMatchObject({ encoding: "utf8" });
+  });
+
+  it("erply_get_custom_report_file forwards customValues when provided", async () => {
+    vi.mocked(client.getArrayBuffer).mockResolvedValue(ab("col\n1"));
+    await tools.erply_get_custom_report_file.handler({
+      type: "csv",
+      customValues: "k=v",
+    });
+    expect(client.getArrayBuffer).toHaveBeenCalledWith(
+      "/report_generator/file/csv",
+      expect.objectContaining({ customValues: "k=v" }),
+    );
+  });
+
+  it("erply_run_custom_report_file_json forwards customValues as query param and omits when unset", async () => {
+    vi.mocked(client.post).mockResolvedValue({ rows: [] });
+    await tools.erply_run_custom_report_file_json.handler({
+      type: "pdf",
+      customValues: "foo=bar",
+      dateFrom: "2025-01-01",
+    });
+    expect(client.post).toHaveBeenCalledWith(
+      "/report_generator/file/pdf/json_format",
+      expect.not.objectContaining({ customValues: expect.anything() }),
+      expect.objectContaining({ customValues: "foo=bar", dateFrom: "2025-01-01" }),
+    );
+
+    vi.mocked(client.post).mockClear();
+    await tools.erply_run_custom_report_file_json.handler({
+      type: "pdf",
+    });
+    expect(client.post).toHaveBeenCalledWith(
+      "/report_generator/file/pdf/json_format",
+      expect.anything(),
+      expect.objectContaining({ customValues: undefined }),
+    );
   });
 
   it("erply_edit_custom_report_callback POSTs callback body", async () => {

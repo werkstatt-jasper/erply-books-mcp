@@ -27,6 +27,7 @@ const listTransactionEntriesSchema = z.object({
   transactionIds: optionalString,
   sort: optionalString,
   lang: optionalString,
+  reportGeneratorInput: optionalString,
   start: optionalNonNegativeInt,
   limit: optionalPositiveInt,
 });
@@ -89,7 +90,7 @@ export function createTransactionEntryTools(client: ErplyBooksClient) {
   return {
     erply_list_transaction_entries: {
       description:
-        "List transaction/journal entries from Erply Books (GET /transaction_entries). Requires dateFrom and dateTo. Optional typeCode uses TRANSACTION_TYPE dictionary codes (e.g. INVOICE_TRANSACTION, PAYMENT_TRANSACTION, DIRECT_TRANSACTION). Optional transactionDateFrom, transactionDateTo, transactionIds (comma-separated), sort, and lang. Some price plans return HTTP 409 (MODULE_TRANSACTIONS). Returns { totalCount, items } when available.",
+        "List transaction/journal entries from Erply Books (GET /transaction_entries). Requires dateFrom and dateTo. Optional typeCode uses TRANSACTION_TYPE dictionary codes (e.g. INVOICE_TRANSACTION, PAYMENT_TRANSACTION, DIRECT_TRANSACTION). Optional transactionDateFrom, transactionDateTo, transactionIds (comma-separated), sort, lang, and reportGeneratorInput. Some price plans return HTTP 409 (MODULE_TRANSACTIONS). Returns { totalCount, items } when available.",
       inputSchema: {
         type: "object" as const,
         properties: {
@@ -116,6 +117,10 @@ export function createTransactionEntryTools(client: ErplyBooksClient) {
           },
           sort: { type: "string", description: "Sort expression" },
           lang: { type: "string", description: "Optional language code" },
+          reportGeneratorInput: {
+            type: "string",
+            description: "Optional report generator input filter",
+          },
           start: { type: "number", description: "Offset (default 0)" },
           limit: { type: "number", description: "Page size" },
         },

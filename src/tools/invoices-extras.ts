@@ -5,6 +5,7 @@ import { ERPLY_DOCUMENT_TYPES } from "../types/invoices.js";
 import type { EmailInfo, PartnerInvoice, RecurringInvoice } from "../types/invoices-extras.js";
 import {
   optionalBoolean,
+  optionalInt,
   optionalIntArray,
   optionalNonNegativeInt,
   optionalObject,
@@ -125,6 +126,8 @@ const createPartnerInvoiceSchema = z
     date: ymdDateString,
     ...partnerInvoiceWritableFields,
     registrationCode: optionalString,
+    addZeroSumOppositeWaybill: optionalBoolean,
+    inventoryTransferFromLocation: optionalInt,
   })
   .passthrough()
   .superRefine((val, ctx) => {
@@ -364,7 +367,7 @@ export function createInvoiceExtraTools(client: ErplyBooksClient) {
 
     erply_create_partner_invoice: {
       description:
-        "Create a partner invoice (POST /invoices/partner). Requires typeCode, date, and customerId or customer. Optional registrationCode query. Extra APIPartnerInvoiceInfo fields may be passed through.",
+        "Create a partner invoice (POST /invoices/partner). Requires typeCode, date, and customerId or customer. Optional query params registrationCode, addZeroSumOppositeWaybill, inventoryTransferFromLocation. Extra APIPartnerInvoiceInfo fields may be passed through.",
       inputSchema: {
         type: "object" as const,
         properties: {
@@ -380,11 +383,16 @@ export function createInvoiceExtraTools(client: ErplyBooksClient) {
       },
       handler: async (params: unknown) => {
         const args = parseToolArgs(createPartnerInvoiceSchema, params);
-        const { registrationCode, ...body } = args;
+        const {
+          registrationCode,
+          addZeroSumOppositeWaybill,
+          inventoryTransferFromLocation,
+          ...body
+        } = args;
         const created = await client.post<PartnerInvoice>(
           "/invoices/partner",
           { ...body, id: 0 },
-          { registrationCode },
+          { registrationCode, addZeroSumOppositeWaybill, inventoryTransferFromLocation },
         );
         return mutationToolResult(created);
       },

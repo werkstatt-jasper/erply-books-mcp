@@ -107,6 +107,7 @@ describe("buildAllTools", () => {
     expect(tools.erply_delete_partner_invoice).toBeDefined();
     expect(tools.erply_update_partner_invoice).toBeDefined();
     expect(tools.erply_delete_invoice_row).toBeDefined();
+    expect(tools.erply_remove_invoice_lock).toBeDefined();
     expect(tools.erply_list_invoice_templates).toBeDefined();
     expect(tools.erply_get_invoice_template).toBeDefined();
     expect(tools.erply_create_invoice_template).toBeDefined();

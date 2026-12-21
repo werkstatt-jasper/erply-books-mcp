@@ -1,8 +1,8 @@
 # API coverage matrix
 
-Generated 2026-08-18 by diffing the official [Erply Books OpenAPI spec](https://www.erplybooks.com/api-documentation) (301 paths / 356 operations) against the tools in `src/tools/` (191 tools).
+Generated 2026-08-18 by diffing the official [Erply Books OpenAPI spec](https://www.erplybooks.com/api-documentation) (302 paths / 357 operations) against the tools in `src/tools/` (192 tools).
 
-- **Covered:** 191 operations
+- **Covered:** 192 operations
 - **Gap (tracked as GitLab issues):** 148 operations
 - **Intentionally skipped:** 16 GoERP `get_single` aliases / base attachment list
 
@@ -178,6 +178,7 @@ Gap issues live in GitLab milestone **Erply Books** ([tracker #137](https://gitl
 | `POST` | `/invoices/prepare_rows` | covered: `erply_prepare_invoice_rows` |
 | `POST` | `/invoices/recurring` | covered: `erply_create_recurring_invoice` |
 | `PUT` | `/invoices/recurring/{documentId}` | covered: `erply_update_recurring_invoice` |
+| `POST` | `/invoices/remove_lock/{documentId}` | covered: `erply_remove_invoice_lock` |
 | `POST` | `/invoices/send_einvoices` | covered: `erply_send_einvoices` |
 | `POST` | `/invoices/send_erply_invoice/{documentId}` | covered: `erply_send_erply_invoice` |
 | `POST` | `/invoices/send_erply_invoices` | covered: `erply_send_erply_invoices` |

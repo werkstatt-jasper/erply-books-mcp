@@ -4,6 +4,7 @@ import type { ErplyBooksClient } from "../client.js";
 import { ERPLY_DOCUMENT_TYPES, type Invoice } from "../types/invoices.js";
 import {
   optionalBoolean,
+  optionalInt,
   optionalNonNegativeInt,
   optionalNumber,
   optionalObject,
@@ -133,6 +134,14 @@ export const invoiceWritableInputProperties = {
     type: "string",
     description: "Optional query param for partner/queue flows",
   },
+  addZeroSumOppositeWaybill: {
+    type: "boolean",
+    description: "Optional query param to create a zero-sum opposite waybill",
+  },
+  inventoryTransferFromLocation: {
+    type: "number",
+    description: "Optional query param (int64) for source inventory transfer location id",
+  },
 };
 
 const createInvoiceSchema = z
@@ -141,6 +150,8 @@ const createInvoiceSchema = z
     date: ymdDateString,
     ...invoiceWritableFields,
     registrationCode: optionalString,
+    addZeroSumOppositeWaybill: optionalBoolean,
+    inventoryTransferFromLocation: optionalInt,
   })
   .passthrough()
   .superRefine((val, ctx) => {
@@ -160,6 +171,8 @@ const updateInvoiceSchema = z
     date: optionalString,
     ...invoiceWritableFields,
     registrationCode: optionalString,
+    addZeroSumOppositeWaybill: optionalBoolean,
+    inventoryTransferFromLocation: optionalInt,
   })
   .passthrough();
 
@@ -245,7 +258,7 @@ export function createInvoiceTools(client: ErplyBooksClient) {
 
     erply_create_invoice: {
       description:
-        "Create an Erply Books document (POST /invoices). Requires typeCode (DOCUMENT_*), date (YYYY-MM-DD), and customerId or nested customer. Sends id: 0. Optional rows[] and registrationCode (query). Some document types / plans return HTTP 409.",
+        "Create an Erply Books document (POST /invoices). Requires typeCode (DOCUMENT_*), date (YYYY-MM-DD), and customerId or nested customer. Sends id: 0. Optional rows[] and query params registrationCode, addZeroSumOppositeWaybill, inventoryTransferFromLocation. Some document types / plans return HTTP 409.",
       inputSchema: {
         type: "object" as const,
         properties: {
@@ -261,11 +274,16 @@ export function createInvoiceTools(client: ErplyBooksClient) {
       },
       handler: async (params: unknown) => {
         const args = parseToolArgs(createInvoiceSchema, params);
-        const { registrationCode, ...body } = args;
+        const {
+          registrationCode,
+          addZeroSumOppositeWaybill,
+          inventoryTransferFromLocation,
+          ...body
+        } = args;
         const created = await client.post<Invoice>(
           "/invoices",
           { ...body, id: 0 },
-          { registrationCode },
+          { registrationCode, addZeroSumOppositeWaybill, inventoryTransferFromLocation },
         );
         return mutationToolResult(created);
       },
@@ -273,7 +291,7 @@ export function createInvoiceTools(client: ErplyBooksClient) {
 
     erply_update_invoice: {
       description:
-        "Update an Erply Books document (PUT /invoices/{documentId}). Requires documentId. Optional registrationCode query. Extra APIInvoiceInfo fields may be passed through.",
+        "Update an Erply Books document (PUT /invoices/{documentId}). Requires documentId. Optional query params registrationCode, addZeroSumOppositeWaybill, inventoryTransferFromLocation. Extra APIInvoiceInfo fields may be passed through.",
       inputSchema: {
         type: "object" as const,
         properties: {
@@ -290,11 +308,17 @@ export function createInvoiceTools(client: ErplyBooksClient) {
       },
       handler: async (params: unknown) => {
         const args = parseToolArgs(updateInvoiceSchema, params);
-        const { documentId, registrationCode, ...body } = args;
+        const {
+          documentId,
+          registrationCode,
+          addZeroSumOppositeWaybill,
+          inventoryTransferFromLocation,
+          ...body
+        } = args;
         const updated = await client.put<Invoice>(
           `/invoices/${documentId}`,
           { ...body, id: documentId },
-          { registrationCode },
+          { registrationCode, addZeroSumOppositeWaybill, inventoryTransferFromLocation },
         );
         return mutationToolResult(updated);
       },
