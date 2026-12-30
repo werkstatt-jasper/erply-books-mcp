@@ -17,6 +17,20 @@ export interface AttachmentItemInfo {
   [key: string]: unknown;
 }
 
+/** Attachment folder enum values (`APIAttachmentInfo.folder`, `AttachmentFolderType`). */
+export const ERPLY_ATTACHMENT_FOLDERS = [
+  "PURCHASES",
+  "ENTITIES",
+  "TRANSACTIONS",
+  "REPORT_FILE",
+  "TEMPLATES",
+  "KNOWLEDGE",
+  "OTHER",
+  "IMAP",
+] as const;
+
+export type ErplyAttachmentFolder = (typeof ERPLY_ATTACHMENT_FOLDERS)[number];
+
 /** Attachment row from Erply Books `/attachments` (`APIAttachmentInfo`). */
 export interface Attachment {
   id?: number;
@@ -24,7 +38,9 @@ export interface Attachment {
   documentId?: number;
   partnerDocumentId?: string;
   attributeId?: number;
+  /** Attachment folder (`AttachmentFolderType`: PURCHASES, ENTITIES, TRANSACTIONS, REPORT_FILE, TEMPLATES, KNOWLEDGE, OTHER, IMAP). */
   folder?: string;
+  /** Attachment type code (`APIAttachmentInfo.typeCode`, including `TIME_ENTRIES`). */
   typeCode?: string;
   filename?: string;
   base64?: string;

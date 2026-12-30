@@ -4,6 +4,7 @@ import transactionEntriesFixture from "../__fixtures__/transaction-entries.json"
 };
 import { ErplyBooksApiError } from "../api-error.js";
 import type { ErplyBooksClient } from "../client.js";
+import { ERPLY_TRANSACTION_TYPES } from "../types/transaction-entries.js";
 import { createMockClient } from "./test-helpers.js";
 import { createTransactionEntryTools } from "./transaction-entries.js";
 
@@ -63,6 +64,47 @@ describe("erply_list_transaction_entries", () => {
         lang: "en",
       }),
     );
+  });
+
+  it("exposes all 14 ERPLY_TRANSACTION_TYPES including newly added spec values", async () => {
+    expect(ERPLY_TRANSACTION_TYPES).toHaveLength(14);
+    expect(ERPLY_TRANSACTION_TYPES).toContain("PURCHASE_INVOICE_PAYMENT_TRANSACTION");
+    expect(ERPLY_TRANSACTION_TYPES).toContain("ARCHIVED_TRANSACTION");
+    vi.mocked(client.get).mockResolvedValue(transactionEntriesFixture.list_page);
+    for (const typeCode of ["PURCHASE_INVOICE_PAYMENT_TRANSACTION", "ARCHIVED_TRANSACTION"]) {
+      await tools.erply_list_transaction_entries.handler({
+        dateFrom: "2025-01-01",
+        dateTo: "2025-12-31",
+        typeCode,
+      });
+      expect(client.get).toHaveBeenCalledWith(
+        "/transaction_entries",
+        expect.objectContaining({ typeCode }),
+      );
+    }
+  });
+
+  it("forwards reportGeneratorInput when provided and omits when unset", async () => {
+    vi.mocked(client.get).mockResolvedValue(transactionEntriesFixture.list_page);
+    await tools.erply_list_transaction_entries.handler({
+      dateFrom: "2025-01-01",
+      dateTo: "2025-12-31",
+      reportGeneratorInput: "{}",
+    });
+    expect(client.get).toHaveBeenCalledWith(
+      "/transaction_entries",
+      expect.objectContaining({ reportGeneratorInput: "{}" }),
+    );
+
+    vi.mocked(client.get).mockClear();
+    await tools.erply_list_transaction_entries.handler({
+      dateFrom: "2025-01-01",
+      dateTo: "2025-12-31",
+    });
+    expect(client.get).toHaveBeenCalledWith("/transaction_entries", {
+      dateFrom: "2025-01-01",
+      dateTo: "2025-12-31",
+    });
   });
 
   it("rejects a non-YYYY-MM-DD transactionDateFrom or transactionDateTo", async () => {

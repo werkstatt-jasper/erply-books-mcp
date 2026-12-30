@@ -280,6 +280,7 @@ field (file) or `filename`/`base64` (formsubmit).
 | `erply_delete_partner_invoice` | `DELETE /invoices/partner` | `invoiceId` |
 | `erply_update_partner_invoice` | `PUT /invoices/partner/{documentId}` | `documentId` |
 | `erply_delete_invoice_row` | `DELETE /invoices/{documentId}/rows/{articleRowId}` | `documentId`, `articleRowId` |
+| `erply_remove_invoice_lock` | `POST /invoices/remove_lock/{documentId}` | `documentId` |
 
 Opposite/split/partner-update bodies accept extra spec fields via passthrough. `erply_delete_invoice_via_post` is the POST alias of `erply_delete_invoice`. Destructive tools require an explicit id.
 

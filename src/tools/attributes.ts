@@ -455,7 +455,7 @@ export function createAttributeTools(client: ErplyBooksClient) {
           attributeId: { type: "number" as const },
           folder: {
             type: "string" as const,
-            description: "Attachment folder enum (e.g. PURCHASES, ENTITIES, OTHER)",
+            description: "Attachment folder enum (e.g. PURCHASES, ENTITIES, OTHER, IMAP)",
           },
           typeCode: { type: "string" as const, description: "Attachment typeCode enum" },
           filename: { type: "string" as const },

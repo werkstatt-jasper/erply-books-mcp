@@ -1,4 +1,4 @@
-/** Project row from `/projects`. */
+/** Project row from `/projects` (`APIProjectInfo`). */
 export interface Project {
   id?: number;
   organisationId?: number;
@@ -11,6 +11,8 @@ export interface Project {
   validFromDatetime?: string;
   validToDatetime?: string;
   mainProjectId?: number;
+  /** Id of the project that replaces this one when an item is saved with it (0 = no replacement). */
+  replaceByProjectId?: number;
   syncErplyUsers?: boolean;
   [key: string]: unknown;
 }

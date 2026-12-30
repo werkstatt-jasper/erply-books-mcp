@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import invoicesFixture from "../__fixtures__/invoices.json" with { type: "json" };
 import { ErplyBooksApiError } from "../api-error.js";
 import type { ErplyBooksClient } from "../client.js";
+import { ERPLY_DOCUMENT_TYPES } from "../types/invoices.js";
 import { createInvoiceTools } from "./invoices.js";
 import { createMockClient } from "./test-helpers.js";
 
@@ -85,6 +86,31 @@ describe("erply_list_invoices", () => {
     );
   });
 
+  it("accepts all 17 ERPLY_DOCUMENT_TYPES including newly added spec values", async () => {
+    expect(ERPLY_DOCUMENT_TYPES).toHaveLength(17);
+    vi.mocked(client.get).mockResolvedValue(invoicesFixture.list_page);
+    const addedTypes = [
+      "DOCUMENT_PURCHASE_ORDER",
+      "DOCUMENT_SALES_CONTRACT",
+      "DOCUMENT_PURCHASE_CONTRACT",
+      "DOCUMENT_TRANSPORT_REQUEST",
+      "DOCUMENT_TRANSPORT",
+      "DOCUMENT_TRANSPORT_REQUEST_OUT",
+      "DOCUMENT_TRANSPORT_OUT",
+    ] as const;
+    for (const documentType of addedTypes) {
+      await tools.erply_list_invoices.handler({
+        dateFrom: "2025-01-01",
+        dateTo: "2025-12-31",
+        documentType,
+      });
+      expect(client.get).toHaveBeenCalledWith(
+        "/invoices",
+        expect.objectContaining({ documentType }),
+      );
+    }
+  });
+
   it("rejects a non-YYYY-MM-DD changedSinceDate", async () => {
     await expect(
       tools.erply_list_invoices.handler({
@@ -160,6 +186,47 @@ describe("erply_create_invoice", () => {
     expect(JSON.parse(result.content[0].text).id).toBe(55);
   });
 
+  it("forwards addZeroSumOppositeWaybill and inventoryTransferFromLocation as query params", async () => {
+    vi.mocked(client.post).mockResolvedValue(invoicesFixture.create_response);
+    await tools.erply_create_invoice.handler({
+      typeCode: "DOCUMENT_WAYBILL",
+      date: "2025-06-01",
+      customerId: 10,
+      addZeroSumOppositeWaybill: true,
+      inventoryTransferFromLocation: 42,
+    });
+    expect(client.post).toHaveBeenCalledWith(
+      "/invoices",
+      expect.not.objectContaining({
+        addZeroSumOppositeWaybill: expect.anything(),
+        inventoryTransferFromLocation: expect.anything(),
+      }),
+      {
+        registrationCode: undefined,
+        addZeroSumOppositeWaybill: true,
+        inventoryTransferFromLocation: 42,
+      },
+    );
+  });
+
+  it("omits addZeroSumOppositeWaybill and inventoryTransferFromLocation when unset", async () => {
+    vi.mocked(client.post).mockResolvedValue(invoicesFixture.create_response);
+    await tools.erply_create_invoice.handler({
+      typeCode: "DOCUMENT_SELL",
+      date: "2025-06-01",
+      customerId: 10,
+    });
+    expect(client.post).toHaveBeenCalledWith(
+      "/invoices",
+      expect.objectContaining({ id: 0, customerId: 10 }),
+      {
+        registrationCode: undefined,
+        addZeroSumOppositeWaybill: undefined,
+        inventoryTransferFromLocation: undefined,
+      },
+    );
+  });
+
   it("accepts nested customer instead of customerId", async () => {
     vi.mocked(client.post).mockResolvedValue(invoicesFixture.create_response);
     await tools.erply_create_invoice.handler({
@@ -209,7 +276,7 @@ describe("erply_update_invoice", () => {
     await expect(tools.erply_update_invoice.handler({})).rejects.toThrow(/documentId/);
   });
 
-  it("PUTs with query registrationCode", async () => {
+  it("PUTs with query registrationCode and omits unset waybill/location params", async () => {
     vi.mocked(client.put).mockResolvedValue(invoicesFixture.update_response);
     await tools.erply_update_invoice.handler({
       documentId: 55,
@@ -219,7 +286,33 @@ describe("erply_update_invoice", () => {
     expect(client.put).toHaveBeenCalledWith(
       "/invoices/55",
       expect.objectContaining({ id: 55, number: "SI-1b" }),
-      { registrationCode: "REG" },
+      {
+        registrationCode: "REG",
+        addZeroSumOppositeWaybill: undefined,
+        inventoryTransferFromLocation: undefined,
+      },
+    );
+  });
+
+  it("forwards addZeroSumOppositeWaybill and inventoryTransferFromLocation as query params", async () => {
+    vi.mocked(client.put).mockResolvedValue(invoicesFixture.update_response);
+    await tools.erply_update_invoice.handler({
+      documentId: 55,
+      number: "SI-1b",
+      addZeroSumOppositeWaybill: false,
+      inventoryTransferFromLocation: 7,
+    });
+    expect(client.put).toHaveBeenCalledWith(
+      "/invoices/55",
+      expect.not.objectContaining({
+        addZeroSumOppositeWaybill: expect.anything(),
+        inventoryTransferFromLocation: expect.anything(),
+      }),
+      {
+        registrationCode: undefined,
+        addZeroSumOppositeWaybill: false,
+        inventoryTransferFromLocation: 7,
+      },
     );
   });
 });

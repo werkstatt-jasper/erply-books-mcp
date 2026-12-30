@@ -93,6 +93,7 @@ const fileJsonSchema = generatorBodySchema.extend({
   encoding: optionalString,
   activityId: optionalPositiveInt,
   projectId: optionalPositiveInt,
+  customValues: optionalString,
 });
 
 const columnsSchema = z.object({
@@ -145,6 +146,7 @@ const getFileSchema = z.object({
   dateTo: optionalString,
   projectId: optionalPositiveInt,
   parameters: optionalString,
+  customValues: optionalString,
 });
 
 const multipleSchema = z
@@ -397,7 +399,7 @@ export function createReportGeneratorTools(client: ErplyBooksClient) {
 
     erply_run_custom_report_file_json: {
       description:
-        "Generate a custom report file as JSON (POST /report_generator/file/{type}/json_format). Requires type. Body is APIReportGeneratorInfo; query: fileName, encoding, activityId, dateFrom, dateTo, projectId.",
+        "Generate a custom report file as JSON (POST /report_generator/file/{type}/json_format). Requires type. Body is APIReportGeneratorInfo; query: fileName, encoding, activityId, dateFrom, dateTo, projectId, customValues.",
       inputSchema: {
         type: "object" as const,
         properties: {
@@ -406,12 +408,16 @@ export function createReportGeneratorTools(client: ErplyBooksClient) {
           fileName: { type: "string" as const },
           encoding: { type: "string" as const },
           activityId: { type: "number" as const },
+          customValues: {
+            type: "string" as const,
+            description: "Optional custom values query parameter",
+          },
         },
         required: ["type"],
       },
       handler: async (params: unknown) => {
         const args = parseToolArgs(fileJsonSchema, params);
-        const { type, fileName, encoding, activityId, projectId, ...body } = args;
+        const { type, fileName, encoding, activityId, projectId, customValues, ...body } = args;
         const result = await client.post(`/report_generator/file/${type}/json_format`, body, {
           fileName,
           encoding,
@@ -419,6 +425,7 @@ export function createReportGeneratorTools(client: ErplyBooksClient) {
           dateFrom: args.dateFrom,
           dateTo: args.dateTo,
           projectId,
+          customValues,
         });
         return mutationToolResult(result);
       },
@@ -515,7 +522,7 @@ export function createReportGeneratorTools(client: ErplyBooksClient) {
 
     erply_get_custom_report_file: {
       description:
-        "Download a custom report file (GET /report_generator/file/{type}). Requires type. Optional fileName, encoding, activityId, dateFrom, dateTo, projectId, parameters. Binary payloads are returned as base64.",
+        "Download a custom report file (GET /report_generator/file/{type}). Requires type. Optional fileName, encoding, activityId, dateFrom, dateTo, projectId, parameters, customValues. Binary payloads are returned as base64.",
       inputSchema: {
         type: "object" as const,
         properties: {
@@ -527,6 +534,10 @@ export function createReportGeneratorTools(client: ErplyBooksClient) {
           dateTo: { type: "string" as const },
           projectId: { type: "number" as const },
           parameters: { type: "string" as const },
+          customValues: {
+            type: "string" as const,
+            description: "Optional custom values query parameter",
+          },
         },
         required: ["type"],
       },

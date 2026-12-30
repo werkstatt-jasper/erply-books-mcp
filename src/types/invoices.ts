@@ -1,5 +1,5 @@
 /**
- * Erply Books document type codes (API Dictionary).
+ * Erply Books document type codes (API Dictionary, `APIInvoiceInfo.typeCode`).
  * Required for `GET /invoices` via `documentType`.
  */
 export const ERPLY_DOCUMENT_TYPES = [
@@ -11,8 +11,15 @@ export const ERPLY_DOCUMENT_TYPES = [
   "DOCUMENT_PRE_SELL",
   "DOCUMENT_BID",
   "DOCUMENT_SALES_ORDER",
+  "DOCUMENT_PURCHASE_ORDER",
   "DOCUMENT_WAYBILL",
   "DOCUMENT_PURCHASE_WAYBILL",
+  "DOCUMENT_SALES_CONTRACT",
+  "DOCUMENT_PURCHASE_CONTRACT",
+  "DOCUMENT_TRANSPORT_REQUEST",
+  "DOCUMENT_TRANSPORT",
+  "DOCUMENT_TRANSPORT_REQUEST_OUT",
+  "DOCUMENT_TRANSPORT_OUT",
 ] as const;
 
 export type ErplyDocumentType = (typeof ERPLY_DOCUMENT_TYPES)[number];
